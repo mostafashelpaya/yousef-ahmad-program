@@ -319,7 +319,7 @@ const S = {
   set(k, v) { try { localStorage.setItem('ya.' + k, JSON.stringify(v)); } catch (e) {} }
 };
 let LOG = S.get('log', {});
-let state = { week: Math.min(4, Math.max(1, S.get('week', 1))) };
+let state = { week: null };
 
 function at(v, i) { return Array.isArray(v) ? v[Math.min(i, v.length - 1)] : v; }
 function ph(r) { const t = String(r); if (/min/i.test(t)) return 'min'; if (/s\b|sec/i.test(t)) return 'sec'; return 'reps'; }
@@ -385,11 +385,12 @@ function footer() {
 
 /* ---------- home ---------- */
 function renderHome() {
-  const wi = state.week - 1;
+  const chosen = state.week || 0;
+  const wi = Math.max(0, chosen - 1);
   const wk = WEEKS[wi];
   const left = daysLeft();
   let daysHtml = '';
-  DAYS.forEach((d, idx) => {
+  if (chosen) DAYS.forEach((d, idx) => {
     const m = dayMeta(d, wi);
     const done = dayDone(wi, d);
     const n = m.ex.length;
@@ -402,7 +403,7 @@ function renderHome() {
   });
   let chips = '';
   WEEKS.forEach(w => {
-    chips += '<button data-week="' + w.n + '" aria-pressed="' + (w.n === wk.n) + '"><b>W' + w.n + '</b><span>' + esc(w.en) + '</span></button>';
+    chips += '<button data-week="' + w.n + '" aria-pressed="' + (w.n === chosen) + '"><b>W' + w.n + '</b><span>' + esc(w.en) + '</span></button>';
   });
   root.innerHTML = header() +
     '<div class="wrap">' +
@@ -413,8 +414,10 @@ function renderHome() {
     '<div class="meta"><div><b>4</b><span>Weeks</span></div><div><b>5</b><span>Days / week</span></div><div><b>45</b><span>Minutes</span></div>' +
     '<div><b>' + Math.min(TRIAL_DAYS, Math.max(1, daysIn() + 1)) + '</b><span>Day of 30</span></div></div></section>' +
     '<div class="weeks" role="group" aria-label="Week">' + chips + '</div>' +
-    '<p class="wknote"><em>W' + wk.n + ' · ' + esc(wk.en) + '</em> ' + esc(wk.note.en) + '</p>' +
-    '<div class="days">' + daysHtml + '</div>' +
+    (chosen
+      ? '<p class="wknote"><em>W' + wk.n + ' · ' + esc(wk.en) + '</em> ' + esc(wk.note.en) + '</p>' +
+        '<div class="days">' + daysHtml + '</div>'
+      : '<p class="wknote">Pick a week to see its days.<span class="ar" lang="ar" dir="rtl">اختار أسبوع عشان تظهر أيامه.</span></p>') +
     '<div class="month"><div class="mrow"><span>Your month</span><span><b>' + sessionsDone() + '</b> of 20 sessions</span></div>' +
     '<div class="bar"><i style="width:' + Math.round(sessionsDone() / 20 * 100) + '%"></i></div></div>' +
     '<div class="shead"><h2>Eating</h2><span>Nutrition</span></div>' +
@@ -443,7 +446,9 @@ function renderDay(wn, id) {
   });
   const allDone = dayDone(wi, day);
   root.innerHTML = header() + '<div class="wrap">' +
-    '<button class="back" data-go="#/">‹ Back</button>' +
+    '<div style="display:flex;gap:8px;margin-bottom:16px">' +
+    '<button class="back" data-allweeks>‹ All weeks</button>' +
+    '<button class="back" data-go="#/">‹ Days</button></div>' +
     '<div class="dhead"><p class="kicker">Week ' + wn + ' · ' + esc(day.fixed ? m.when : 'Your choice') + '</p>' +
     '<h1>' + esc(m.en) + '</h1>' + ar(m.ar) +
     '<div class="line"><span><b>' + m.ex.length + '</b> exercises</span><span><b>45</b> min</span></div>' +
@@ -456,6 +461,8 @@ function renderDay(wn, id) {
     (allDone ? '<div class="donebanner"><b>Session complete. ✓</b>' + ar('الحصة خلصت. تمام كده.') + '</div>' : '') +
     '<div class="xnav"><button data-go="#/">All days</button><button class="solid" data-go="#/w' + wn + '/' + id + '/0">Start</button></div>' +
     '</div>' + footer();
+  const aw = root.querySelector('[data-allweeks]');
+  if (aw) aw.addEventListener('click', () => { state.week = null; go('#/'); });
   bindGo();
 }
 
@@ -658,6 +665,11 @@ body{font-family:'InterProgram',Inter,-apple-system,"Helvetica Neue",sans-serif;
 h1,h2,.brand,h2.card-title,.wk,.serif{font-family:'Instrument Serif',Georgia,serif;font-weight:300;letter-spacing:-.02em}
 h1{letter-spacing:-.035em}
 .kicker{color:#5ceeb8;letter-spacing:.2em}
+</style>
+<style id="ms-identity-final">
+/* Coach's site identity, final pass: replaces the old bronze palette everywhere. */
+:root{--bg:#0b0e13!important;--panel:#10151d!important;--panel2:#121922!important;--ink:#f1f4f3!important;--ink2:#ccd1cf!important;--ink3:#9ba4a1!important;--ink4:#6d7674!important;--teal:#12b981!important;--mint:#5ceeb8!important;--gold:#5ceeb8!important;--line:rgba(241,244,243,.14)!important;--line2:rgba(241,244,243,.26)!important}
+html,body{background:#0b0e13!important}
 </style>
 </body>
 </html>
